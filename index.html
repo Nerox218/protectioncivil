@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Overwatch Network - Civil Protection Database</title>
+    <style>
+        /* ==========================================
+           1. CORE VARIABLES & BASE SYSTEM
+           ========================================== */
+        :root {
+            --cmb-blue: #00f3ff;
+            --cmb-blue-dim: rgba(0, 243, 255, 0.12);
+            --cmb-blue-glow: rgba(0, 243, 255, 0.3);
+            --cmb-orange: #ff5500;
+            --cmb-orange-dim: rgba(255, 85, 0, 0.15);
+            --cmb-orange-glow: rgba(255, 85, 0, 0.4);
+            --bg-darker: #04080e;
+            --bg-dark: #081017;
+            --bg-panel: #0d1722;
+            --bg-panel-light: #132232;
+            --text-main: #c4d9e2;
+            --text-dim: #627f8c;
+            --border-color: #182c3c;
+            --font-terminal: 'Consolas', 'Courier New', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        /* Fond : Grille Numérique High-Tech Propre */
+        html, body {
+            background-color: var(--bg-darker);
+            background-image: 
+                linear-gradient(rgba(0, 243, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 243, 255, 0.02) 1px, transparent 1px);
+            background-size: 30px 30px;
+            background-position: center;
+            color: var(--text-main);
+            font-family: var(--font-terminal);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Coins décoratifs pour l'effet HUD */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 10px; left: 10px; bottom: 10px; right: 10px;
+            border: 1px solid rgba(0, 243, 255, 0.05);
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-darker);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--cmb-blue);
+        }
+
+        /* ==========================================
+           2. MAIN LAYOUT STRUCTURE
+           ========================================== */
+        .app-wrapper {
+            display: grid;
+            grid-template-rows: 60px 1fr 30px;
+            grid-template-columns: 280px 1fr;
+            grid-template-areas: 
+                "header header"
+                "sidebar main"
+                "footer footer";
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* ==========================================
+           3. HEADER COMPONENT
+           ========================================== */
+        header {
+            grid-area: header;
+            background-color: var(--bg-dark);
+            border-bottom: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            position: relative;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+            z-index: 10;
+        }
+
+        header::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 200px;
+            height: 2px;
+            background: var(--cmb-blue);
+            box-shadow: 0 0 12px var(--cmb-blue);
+        }
+
+        .header-title-block {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-logo {
+            width: 26px;
+            height: 26px;
+            border: 2px solid var(--cmb-blue);
+            transform: rotate(45deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 10px var(--cmb-blue-glow);
+        }
+
+        .header-text h1 {
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--cmb-blue);
+            text-shadow: 0 0 8px var(--cmb-blue-glow);
+        }
+
+        .header-text p {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            font-size: 0.8rem;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #00ff66;
+            box-shadow: 0 0 8px #00ff66;
+            animation: pulse 2.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.3; }
+            50% { opacity: 1; }
+            100% { opacity: 0.3; }
+        }
+
+        /* ==========================================
+           4. SIDEBAR NAVIGATION
+           ========================================== */
+        sidebar {
+            grid-area: sidebar;
+            background-color: rgba(8, 16, 23, 0.85);
+            backdrop-filter: blur(4px);
+            border-right: 1px solid var(--border-color);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            overflow-y: auto;
+        }
+
+        .sidebar-section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            padding-left: 8px;
+            border-left: 2px solid var(--border-color);
+        }
+
+        .nav-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            list-style: none;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            color: var(--text-main);
+        }
+
+        .nav-item:hover {
+            border-color: var(--cmb-blue);
+            background: var(--cmb-blue-dim);
+            color: #fff;
+            padding-left: 22px;
+            box-shadow: inset 0 0 12px rgba(0, 243, 255, 0.15);
+        }
+
+        .nav-item.active {
+            border-color: var(--cmb-blue);
+            background: var(--cmb-blue-dim);
+            color: var(--cmb-blue);
+            font-weight: bold;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.08);
+            position: relative;
+        }
+
+        .nav-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 4px;
+            background: var(--cmb-blue);
+            box-shadow: 0 0 8px var(--cmb-blue);
+        }
+
+        .nav-item.danger-zone:hover {
+            border-color: var(--cmb-orange);
+            background: var(--cmb-orange-dim);
+            color: var(--cmb-orange);
+            box-shadow: inset 0 0 12px rgba(255, 85, 0, 0.2);
+        }
+
+        /* ==========================================
+           5. MAIN DISPLAY CONTAINER
+           ========================================== */
+        main {
+            grid-area: main;
+            background-color: rgba(4, 8, 14, 0.4);
+            padding: 30px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .tab-content {
+            display: none;
+            animation: slideUp 0.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ==========================================
+           6. CONTENT CARDS & REUSABLE MODULES
+           ========================================== */
+        .grid-two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        .grid-three-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+        }
+
+        .card {
+            background-color: rgba(13, 23, 34, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 22px;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 14px;
+            margin-bottom: 18px;
+        }
+
+        .card-title {
+            font-size: 1rem;
+            text-transform: uppercase;
+            color: var(--cmb-blue);
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title::before {
+            content: '▫';
+            color: var(--cmb-blue);
+            text-shadow: 0 0 5px var(--cmb-blue);
+        }
+
+        .card-alt-title {
+            color: var(--cmb-orange) !important;
+        }
+
+        .card-alt-title::before {
+            content: '⚠' !important;
+            color: var(--cmb-orange) !important;
+            text-shadow: 0 0 5px var(--cmb-orange);
+        }
+
+        .badge {
+            font-size: 0.65rem;
+            padding: 4px 10px;
+            background: var(--bg-panel-light);
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge.blue { border-color: var(--cmb-blue); color: var(--cmb-blue); }
+        .badge.orange { border-color: var(--cmb-orange); color: var(--cmb-orange); }
+
+        /* ==========================================
+           7. TABLES CONFIGURATION
+           ========================================== */
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            margin-top: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.85rem;
+        }
+
+        th {
+            background-color: var(--bg-panel-light);
+            color: var(--cmb-blue);
+            text-transform: uppercase;
+            padding: 14px;
+            border: 1px solid var(--border-color);
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        td {
+            padding: 14px;
+            border: 1px solid var(--border-color);
+            background-color: rgba(13, 23, 34, 0.5);
+        }
+
+        tr:hover td {
+            background-color: rgba(19, 34, 50, 0.8);
+            color: #fff;
+        }
+
+        /* ==========================================
+           8. SPECIFIC STYLES FOR GRADES / WEAPONS
+           ========================================== */
+        .rank-card {
+            border-left: 4px solid var(--border-color);
+            transition: all 0.25s ease;
+        }
+        .rank-card:hover {
+            border-left-color: var(--cmb-blue);
+            transform: translateX(4px);
+            background: var(--bg-panel-light);
+        }
+
+        .rank-tier {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 5px;
+        }
+
+        .rank-clearance {
+            font-size: 0.75rem;
+            color: var(--cmb-orange);
+            text-transform: uppercase;
+            margin-bottom: 15px;
+            letter-spacing: 0.5px;
+        }
+
+        .weapon-image-placeholder {
+            height: 120px;
+            background: linear-gradient(45deg, var(--bg-dark), var(--bg-panel-light));
+            border: 1px dashed var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            margin-bottom: 15px;
+            letter-spacing: 2px;
+            position: relative;
+        }
+
+        .weapon-image-placeholder::after {
+            content: 'SYSTEM.ARMAMENT.DRV';
+            position: absolute;
+            bottom: 5px; right: 5px;
+            font-size: 0.55rem;
+            opacity: 0.2;
+        }
+
+        .crit-alert {
+            color: var(--cmb-orange);
+            font-weight: bold;
+            animation: flash 1.5s infinite alternate;
+        }
+
+        @keyframes flash {
+            from { opacity: 0.4; } to { opacity: 1; }
+        }
+
+        /* ==========================================
+           9. FOOTER STATUS
+           ========================================== */
+        footer {
+            grid-area: footer;
+            background-color: var(--bg-dark);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            z-index: 10;
+        }
+
+        .footer-alert {
+            color: var(--cmb-orange);
+            text-shadow: 0 0 5px var(--cmb-orange-glow);
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-wrapper">
+
+    <header>
+        <div class="header-title-block">
+            <div class="header-logo"></div>
+            <div class="header-text">
+                <h1>UU.NET // Overwatch Tactical Database</h1>
+                <p>Protection Civile - Cité Générique - Archive Sécurisée</p>
+            </div>
+        </div>
+        <div class="system-status">
+            <div class="status-item">
+                <span>TERMINAL NODE:</span> <span style="color: var(--cmb-blue);">#414-CP</span>
+            </div>
+            <div class="status-item">
+                <div class="pulse-dot"></div>
+                <span>CONNEXION SYNCED</span>
+            </div>
+        </div>
+    </header>
+
+    <sidebar>
+        <div>
+            <div class="sidebar-section-title">Directives Générales</div>
+            <ul class="nav-menu">
+                <li class="nav-item active" data-tab="dashboard">Tableau de bord</li>
+                <li class="nav-item" data-tab="directives">Protocoles Généraux</li>
+            </ul>
+        </div>
+
+        <div>
+            <div class="sidebar-section-title">Structure Interne</div>
+            <ul class="nav-menu">
+                <li class="nav-item" data-tab="grades">Hiérarchie des Grades</li>
+                <li class="nav-item" data-tab="divisions">Pôles & Divisions</li>
+            </ul>
+        </div>
+
+        <div>
+            <div class="sidebar-section-title">Opérations de Terrain</div>
+            <ul class="nav-menu">
+                <li class="nav-item" data-tab="codes">Codes Radio & Vocabulaire</li>
+                <li class="nav-item" data-tab="armement">Arsenal Réglementaire</li>
+            </ul>
+        </div>
+
+        <div>
+            <div class="sidebar-section-title">Législation & Justice</div>
+            <ul class="nav-menu">
+                <li class="nav-item danger-zone" data-tab="infractions">Matrice des Infractions</li>
+            </ul>
+        </div>
+    </sidebar>
+
+    <main id="main-display">
+
+        <div id="dashboard" class="tab-content active">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Statut Global de la Cité</div>
+                    <span class="badge blue">Données en direct</span>
+                </div>
+                <p style="margin-bottom: 15px;">Bienvenue sur le terminal de données tactiques de l'Union Universelle. Ce portail compile l'ensemble des règles de déploiement, des échelles de sanctions judiciaires et de l'organisation hiérarchique de la Protection Civile locale.</p>
+                <div class="grid-three-col" style="margin-top: 20px;">
+                    <div style="background: var(--bg-panel-light); padding: 15px; border-radius: 4px; border: 1px solid var(--border-color);">
+                        <div style="color: var(--text-dim); font-size: 0.75rem; text-transform: uppercase;">Alerte Anti-Citoyenne</div>
+                        <div style="font-size: 1.5rem; color: var(--cmb-orange); font-weight: bold; margin-top: 5px;">CODE RECON</div>
+                    </div>
+                    <div style="background: var(--bg-panel-light); padding: 15px; border-radius: 4px; border: 1px solid var(--border-color);">
+                        <div style="color: var(--text-dim); font-size: 0.75rem; text-transform: uppercase;">Rendement Cohésion</div>
+                        <div style="font-size: 1.5rem; color: #00ff66; font-weight: bold; margin-top: 5px;">94.2%</div>
+                    </div>
+                    <div style="background: var(--bg-panel-light); padding: 15px; border-radius: 4px; border: 1px solid var(--border-color);">
+                        <div style="color: var(--text-dim); font-size: 0.75rem; text-transform: uppercase;">Statut d'Alerte</div>
+                        <div style="font-size: 1.5rem; color: var(--cmb-blue); font-weight: bold; margin-top: 5px;">SÉCURISÉ</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title card-alt-title">Message Prioritaire du Dispatcher</div>
+                    <span class="badge orange">Urgent</span>
+                </div>
+                <p class="crit-alert" style="margin-bottom: 10px;">&gt;&gt; Rappel du Système d'Annonces de l'Union Universelle (OvS) :</p>
+                <p>"L'ordinateur central gère l'intégralité de la diffusion urbaine. Cet outil de propagande et d'alerte de masse est un atout critique. Toute tentative de sabotage ou d'accès non autorisé par des entités malveillantes ou des anti-citoyens provoquera un état de verrouillage d'urgence du secteur de niveau Sociocide."</p>
+            </div>
+        </div>
+
+        <div id="directives" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Directives Fondamentales des Unités</div>
+                </div>
+                <p style="margin-bottom: 15px;">Toute unité intégrant la Protection Civile doit suivre scrupuleusement les règles de comportement fondamentales sous peine de répression administrative immédiate :</p>
+                <ul style="padding-left: 20px; display: flex; flex-direction: column; gap: 12px;">
+                    <li><strong>Discipline Absolue :</strong> Ne jamais courir sans ordre tactique explicite, ne jamais sauter ou adopter une posture non réglementaire en présence de la population civile.</li>
+                    <li><strong>Secret Opérationnel :</strong> Interdiction stricte de divulguer son identité d'origine, son matricule de recrutement ou le fonctionnement interne du Nexus aux citoyens.</li>
+                    <li><strong>Usage des Armes :</strong> L'armement létal ne doit être dégaîné qu'en cas d'agression avérée ou sur ordre explicite de l'Overwatch (Dispatch) ou d'un haut gradé (OfC+).</li>
+                    <li><strong>Neutralité Émotionnelle :</strong> Les communications inter-unités doivent être courtes, froides, et utiliser exclusivement le jargon radio réglementaire. L'empathie envers les citoyens est considérée comme un défaut de fonctionnement mécanique.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div id="grades" class="tab-content">
+            <div class="grid-two-col">
+                <div class="card rank-card">
+                    <div class="rank-tier">RCT (Recrue)</div>
+                    <div class="rank-clearance">Accréditation : Niveau 0 (Minimal)</div>
+                    <p style="font-size: 0.85rem; color: var(--text-main);">Nouvellement intégré au programme de préservation urbaine. N'a pas encore subi de modification biologique majeure.</p>
+                    <div style="margin-top: 15px; font-size: 0.75rem; color: var(--text-dim);">
+                        <strong>Équipement standard :</strong> Stunstick, Uniforme basique, Masque filtrant standard.<br>
+                        <strong>Droits :</strong> Patrouilles intérieures de sécurité sous surveillance, aucun droit de détention d'arme à feu.
+                    </div>
+                </div>
+
+                <div class="card rank-card">
+                    <div class="rank-tier">i5 à i3 (Unités de Patrouille)</div>
+                    <div class="rank-clearance">Accréditation : Niveau 1 (Standard)</div>
+                    <p style="font-size: 0.85rem; color: var(--text-main);">Le pilier central de la force de déploiement en secteur. Modifications psychologiques initiales appliquées.</p>
+                    <div style="margin-top: 15px; font-size: 0.75rem; color: var(--text-dim);">
+                        <strong>Équipement standard :</strong> USP Match (Pistolet), Stunstick, Émetteur radio synchronisé.<br>
+                        <strong>Droits :</strong> Contrôles d'identité spontanés, application directe des sanctions de paliers 1 et 2.
+                    </div>
+                </div>
+
+                <div class="card rank-card">
+                    <div class="rank-tier">i2 à i1 (Unités d'Intervention)</div>
+                    <div class="rank-clearance">Accréditation : Niveau 2 (Élevé)</div>
+                    <p style="font-size: 0.85rem; color: var(--text-main);">Unités aguerries ayant prouvé leur efficacité au combat urbain. Suppression totale des souvenirs civils antérieurs.</p>
+                    <div style="margin-top: 15px; font-size: 0.75rem; color: var(--text-dim);">
+                        <strong>Équipement standard :</strong> MP7 (SMG1), USP Match, Grenades à impulsion tactique.<br>
+                        <strong>Droits :</strong> Autorisation de mener des assauts tactiques, gestion d'escouades légères lors des blocus.
+                    </div>
+                </div>
+
+                <div class="card rank-card" style="border-left-color: var(--cmb-orange);">
+                    <div class="rank-tier" style="color: var(--cmb-orange);">OfC (Officier de Terrain)</div>
+                    <div class="rank-clearance" style="color: #fff;">Accréditation : Niveau 3 (Commandement Local)</div>
+                    <p style="font-size: 0.85rem; color: var(--text-main);">Responsable hiérarchique direct du maintien de l'ordre sur un sous-secteur. Organise les plans d'assaut et de nettoyage.</p>
+                    <div style="margin-top: 15px; font-size: 0.75rem; color: var(--text-dim);">
+                        <strong>Équipement standard :</strong> Fusil à pompe tactique, OSIPR (AR2), Accès complet aux consoles OvS.<br>
+                        <strong>Droits :</strong> Déclenchement autonome des protocoles de fouilles d'immeubles et interrogatoires majeurs.
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="border-left: 4px solid var(--cmb-orange);">
+                <div class="card-header">
+                    <div class="card-title card-alt-title">Haut Commandement (EpU / DvL / SeC)</div>
+                    <span class="badge orange">Niveau Absolu</span>
+                </div>
+                <p>Ces grades d'élite (Elite Unit, Divisional Leader, Sector Commander) supervisent l'ensemble de la gouvernance militaire d'une cité. Ils ne répondent qu'aux directives directes des Administrateurs ou des forces transhumaines de l'Overwatch. Ils coordonnent les politiques de restructuration globale et valident les exécutions de masse en cas de révolte systémique.</p>
+            </div>
+        </div>
+
+        <div id="divisions" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Pôles d'Expertise Tactique</div>
+                </div>
+                <p style="margin-bottom: 20px;">Pour maximiser le traitement des menaces et l'administration des cités, la Protection Civile segmente ses forces en plusieurs divisions spécialisées aux compétences exclusives :</p>
+                
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Division</th>
+                                <th>Spécialité Principale</th>
+                                <th>Équipement Dédié</th>
+                                <th>Protocole Associé</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td style="color: var(--cmb-blue); font-weight: bold;">UNION</td>
+                                <td>Patrouilles urbaines & Maintien de l'ordre général</td>
+                                <td>Matraque électrique, USP, Attaches rapides</td>
+                                <td>Surveillance des blocs résidentiels</td>
+                            </tr>
+                            <tr>
+                                <td style="color: #00ff66; font-weight: bold;">HELIX</td>
+                                <td>Soutien médical d'urgence & Biogels de combat</td>
+                                <td>Kit médical UU, Stimulants injectables</td>
+                                <td>Restauration des unités et interrogations chimiques</td>
+                            </tr>
+                            <tr>
+                                <td style="color: #ffcc00; font-weight: bold;">GRID</td>
+                                <td>Maintenance des systèmes, ingénierie et Scanner-Drones</td>
+                                <td>Outils de piratage, Déployables automatisés</td>
+                                <td>Réparation de l'OvS et fortifications physiques</td>
+                            </tr>
+                            <tr>
+                                <td style="color: #ff3333; font-weight: bold;">JUDGE / JURY</td>
+                                <td>Interrogatoires forcés et enquêtes internes</td>
+                                <td>Sérum de vérité, Outils d'extraction d'informations</td>
+                                <td>Traitement psychologique des anti-citoyens capturés</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="codes" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Index Exhaustif des 10-Codes (Maintien de l'Ordre)</div>
+                    <span class="badge blue">Protocole Vocal UU</span>
+                </div>
+                <p style="margin-bottom: 15px;">Grille réglementaire absolue de transmission radio pour toutes les unités au sol.</p>
+                
+                <div class="grid-two-col">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr><th>Code</th><th>Signification</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td><strong>10-1</strong></td><td>Mauvaise réception radio / Signal faible</td></tr>
+                                <tr><td><strong>10-2</strong></td><td>Excellente réception radio</td></tr>
+                                <tr><td><strong>10-3</strong></td><td>Cessez les transmissions / Silence radio immédiat</td></tr>
+                                <tr><td><strong>10-4</strong></td><td>Message bien reçu / Affirmative</td></tr>
+                                <tr><td><strong>10-5</strong></td><td>Relayer le message actuel à une autre unité</td></tr>
+                                <tr><td><strong>10-6</strong></td><td>Unité occupée, ne pas déranger sauf urgence</td></tr>
+                                <tr><td><strong>10-7</strong></td><td>Unité hors de service / Inactive</td></tr>
+                                <tr><td><strong>10-8</strong></td><td>Unité en service actif / Patrouille en cours</td></tr>
+                                <tr><td><strong>10-9</strong></td><td>Répétez la dernière transmission radio</td></tr>
+                                <tr><td><strong>10-10</strong></td><td>Transmission terminée / Fin du rapport</td></tr>
+                                <tr><td><strong>10-12</strong></td><td>Citoyens ou spectateurs présents sur les lieux</td></tr>
+                                <tr><td><strong>10-13</strong></td><td>Demande de situation météo ou état des voies</td></tr>
+                                <tr><td><strong>10-14</strong></td><td>Escorte de convoi ou de prisonnier requise</td></tr>
+                                <tr><td><strong>10-15</strong></td><td>Suspect appréhendé et en cours de détention</td></tr>
+                                <tr><td><strong>10-18</strong></td><td>Mission de priorité absolue / Urgent</td></tr>
+                                <tr><td><strong>10-19</strong></td><td>Retour immédiat au Nexus de la Cité</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr><th>Code</th><th>Signification</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td><strong>10-20</strong></td><td>Spécifiez votre position géographique exacte</td></tr>
+                                <tr><td><strong>10-21</strong></td><td>Prendre contact via terminal sécurisé fixe</td></tr>
+                                <tr><td><strong>10-22</strong></td><td>Annuler la dernière directive / Ordre obsolète</td></tr>
+                                <tr><td><strong>10-23</strong></td><td>Mettre l'opération en attente / Stand-by</td></tr>
+                                <tr><td><strong>10-25</strong></td><td>Prendre contact visuel ou radio avec...</td></tr>
+                                <tr><td><strong>10-26</strong></td><td>Secteur nettoyé / Opération de fouille achevée</td></tr>
+                                <tr><td><strong>10-30</strong></td><td>Utilisation non conforme / Inutile de la radio</td></tr>
+                                <tr><td><strong>10-33</strong></td><td>Alerte d'urgence / Émeute ou fusillade en cours</td></tr>
+                                <tr><td><strong>10-41</strong></td><td>Début officiel du cycle de patrouille urbaine</td></tr>
+                                <tr><td><strong>10-42</strong></td><td>Fin officielle du cycle de patrouille urbaine</td></tr>
+                                <tr><td><strong>10-43</strong></td><td>Demande d'informations médicales à la division HELIX</td></tr>
+                                <tr><td><strong>10-50</strong></td><td>Accident matériel ou dysfonctionnement de drone</td></tr>
+                                <tr><td><strong>10-65</strong></td><td>En attente d'un message prioritaire du Dispatch</td></tr>
+                                <tr><td><strong>10-70</strong></td><td>Incendie déclaré dans un bloc résidentiel</td></tr>
+                                <tr><td><strong>10-88</strong></td><td>Stationner à un point fixe pour observation</td></tr>
+                                <tr><td><strong>10-97</strong></td><td>Unité arrivée sur les lieux de l'incident</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="border-left: 4px solid var(--cmb-orange);">
+                <div class="card-header">
+                    <div class="card-title card-alt-title">Index Complet des 11-Codes (Urgences & Assauts Tactiques)</div>
+                    <span class="badge orange">Niveau Critique</span>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Code Tactique</th>
+                                <th>Nature de l'Événement</th>
+                                <th>Protocole Recommandé</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td style="color: var(--cmb-orange); font-weight: bold;">11-6</td>
+                                <td>Coups de feu tirés par une entité non-identifiée</td>
+                                <td>Dégaîner l'armement létal, mise à couvert immédiate.</td>
+                            </tr>
+                            <tr>
+                                <td style="color: var(--cmb-orange); font-weight: bold;">11-10</td>
+                                <td>Rapport d'infraction majeure en cours de réalisation</td>
+                                <td>Intervention immédiate pour flagrant délit.</td>
+                            </tr>
+                            <tr>
+                                <td style="color: var(--cmb-orange); font-weight: bold;">11-24</td>
+                                <td>Véhicule, drone ou équipement de la milice abandonné</td>
+                                <td>Sécurisation du périmètre, appel à la division GRID.</td>
+                            </tr>
+                            <tr>
+                                <td style="color: var(--cmb-orange); font-weight: bold;">11-25</td>
+                                <td>Danger physique ou obstacle majeur sur la voie publique</td>
+                                <td>Déploiement de barrières de confinement.</td>
+                            </tr>
+                            <tr>
+                                <td style="color: var(--cmb-orange); font-weight: bold;">11-44</td>
+                                <td>Individu décédé / Cadavre découvert (Amputation confirmée)</td>
+                                <td>Analyse biologique par HELIX, nettoyage des fluides.</td>
+                            </tr>
+                            <tr>
+                                <td style="color: var(--cmb-orange); font-weight: bold;">11-70</td>
+                                <td>Alerte incendie généralisée menaçant le réseau de la Cité</td>
+                                <td>Évacuation forcée du secteur, préservation des infrastructures.</td>
+                            </tr>
+                            <tr>
+                                <td style="color: #ff0000; font-weight: bold; animation: flash 1s infinite alternate;">11-99</td>
+                                <td>UNITÉ EN DANGER DE MORT IMMÉDIAT / APPUI TOTAL REQUIS</td>
+                                <td>Toutes les unités abandonnent leur code actuel et convergent vers la cible.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Codes de Statut Révolutionnaires & Réponses</div>
+                </div>
+                <ul style="padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 0.9rem;">
+                    <li><strong>Code 1 :</strong> Déplacement normal standard, respect absolu des règles de cohésion urbaine.</li>
+                    <li><strong>Code 2 :</strong> Déplacement urgent et prioritaire. Les avertisseurs lumineux sont actifs mais sans sirène sonore urbaine.</li>
+                    <li><strong>Code 3 :</strong> Urgence absolue. Sirène stridente activée, usage de la force physique autorisé pour ouvrir le passage.</li>
+                    <li><strong>Code 4 :</strong> Situation sous total contrôle. Aucune autre unité n'est requise sur la zone géographique.</li>
+                    <li><strong>Code 7 :</strong> Unité indisponible temporairement pour maintenance biologique ou ravitaillement en rations de l'Union.</li>
+                    <li><strong>Code 100 :</strong> Périmètre de sécurité hermétique établi autour d'une scène d'infraction.</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Lexique Phraséologique Impérial</div>
+                </div>
+                <ul style="padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem;">
+                    <li><strong>Amputation :</strong> Exécution physique immédiate de la cible.</li>
+                    <li><strong>Anti-Citoyen :</strong> Individu identifié comme un séditieux actif ou un rebelle.</li>
+                    <li><strong>Malcompliant :</strong> Citoyen refusant de coopérer ou d'obéir aux injonctions d'une unité.</li>
+                    <li><strong>Stériliser / Nettoyer :</strong> Éliminer toute menace biologique ou humaine dans un secteur défini.</li>
+                    <li><strong>Sociocide :</strong> Crime ou événement provoquant la déstabilisation d'une zone urbaine entière.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div id="armement" class="tab-content">
+            <div class="grid-three-col">
+                <div class="card">
+                    <div class="weapon-image-placeholder">USP MATCH</div>
+                    <div class="card-header" style="padding-bottom: 5px; margin-bottom: 10px;">
+                        <span style="font-weight: bold; font-size: 0.9rem;">Pistolet 9mm</span>
+                        <span class="badge blue">Rang i5+</span>
+                    </div>
+                    <p style="font-size: 0.75rem; color: var(--text-dim);">Capacité : 18 projectiles. Vitesse initiale élevée (396 m/s). Conçu pour délivrer des impacts cinétiques internes stoppant net tout contrevenant récalcitrant.</p>
+                </div>
+
+                <div class="card">
+                    <div class="weapon-image-placeholder">MP7 / SMG1</div>
+                    <div class="card-header" style="padding-bottom: 5px; margin-bottom: 10px;">
+                        <span style="font-weight: bold; font-size: 0.9rem;">Pistolet Mitrailleur</span>
+                        <span class="badge blue">Rang i2+</span>
+                    </div>
+                    <p style="font-size: 0.75rem; color: var(--text-dim);">Cadence de tir automatique extrême. Idéal pour le contrôle des foules hostiles ou les opérations de balayage tactique en milieux confinés.</p>
+                </div>
+
+                <div class="card">
+                    <div class="weapon-image-placeholder">SPAS-12</div>
+                    <div class="card-header" style="padding-bottom: 5px; margin-bottom: 10px;">
+                        <span style="font-weight: bold; font-size: 0.9rem;">Fusil à Pompe</span>
+                        <span class="badge orange">Rang OfC+</span>
+                    </div>
+                    <p style="font-size: 0.75rem; color: var(--text-dim);">Arme à forte dispersion. Utilisée principalement pour fracturer les barricades des rebelles et lors des mandats d'intrusion domiciliaire forcée.</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Arme d'Appui Lourd : Le Fusil à Impulsion (AR2)</div>
+                </div>
+                <p>Dessiné et directement manufacturé par l'Union Universelle pour ses forces armées. L'OSIPR utilise un système de confinement d'énergie noire sous forme de capsules magazin. Capable de vaporiser instantanément toute protection matérielle grâce à sa cadence et, pour les modèles de l'Overwatch, ses sphères d'énergie rebondissantes à haute concentration particulaire.</p>
+            </div>
+        </div>
+
+        <div id="infractions" class="tab-content">
+            <div class="card" style="border-left: 4px solid var(--cmb-orange);">
+                <div class="card-header">
+                    <div class="card-title card-alt-title">Code Pénal et Matrice Disciplinaire Urbaine</div>
+                    <span class="badge orange">ZÉRO TOLÉRANCE</span>
+                </div>
+                <p style="margin-bottom: 15px;">Tout manquement à la charte de vie citoyenne doit être puni de manière proportionnelle selon les cycles de traitement définis ci-dessous :</p>
+                
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Niveau</th>
+                                <th>Exemples d'actes prohibés</th>
+                                <th>Verdict Législatif</th>
+                                <th>Procédure standard</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td style="color: #55aaff; font-weight: bold;">PALIER 1</td>
+                                <td>Courir, crier, sauter, siffler, encombrer la voie publique.</td>
+                                <td>1 à 2 Points de Punition</td>
+                                <td>Rappel à l'ordre physique (Coup de Stunstick) ou fouille sommaire.</td>
+                            </tr>
+                            <tr>
+                                <td style="color: #ffaa00; font-weight: bold;">PALIER 2</td>
+                                <td>Possession de nourriture extra-universelle, insolence envers la milice, vol mineur.</td>
+                                <td>2 Cycles d'incarcération</td>
+                                <td>Arrestation, confiscation des biens de contrebande, mise en cellule.</td>
+                            </tr>
+                            <tr>
+                                <td style="color: #ff5500; font-weight: bold;">PALIER 3</td>
+                                <td>Vol d'équipement de l'Union, accès à des zones interdites (canaux), possession de contrebande majeure (médicaments, alcool).</td>
+                                <td>4 à 6 Cycles d'incarcération</td>
+                                <td>Arrestation musclée, interrogatoire complet sous surveillance d'un Officier.</td>
+                            </tr>
+                            <tr>
+                                <td style="color: #ff0000; font-weight: bold;">PALIER 4</td>
+                                <td>Attaque physique d'une unité de la Protection Civile, propagande séditieuse, possession d'arme à feu.</td>
+                                <td style="color: var(--cmb-orange); font-weight: bold;">AMPUTATION / SOCIOCIDE</td>
+                                <td>Exécution immédiate sur place ou déportation vers l'usine de reformatage transhumain.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Protocole Spécifique de Contrebande</div>
+                </div>
+                <p><strong>Contrebande Mineure :</strong> Tout produit chimique ménager (Eau de javel), bombes de peinture ou capsules d'origine civile non homologuées doit être immédiatement détruit dans les incinérateurs du Nexus.<br>
+                <strong>Contrebande Majeure :</strong> La découverte de stupéfiants, d'antidépresseurs non fournis par le pôle HELIX ou de schémas techniques de terminaux réseau implique la mise en examen immédiate de tout le bloc résidentiel de provenance.</p>
+            </div>
+        </div>
+
+    </main>
+
+    <footer>
+        <div>FICHIER: SECURE_MEM_09 // ACCÈS AUTORISÉ UNIQUEMENT AUX UNITÉS BIOMODIFIÉES</div>
+        <div class="footer-alert">SERVEZ. PROTÉGEZ. GLOIRE À L'UNION UNIVERSELLE.</div>
+    </footer>
+
+</div>
+
+<script>
+    // System Tab Navigation Routing
+    const navItems = document.querySelectorAll('.nav-item');
+    const tabContents = document.querySelectorAll('.tab-content');
+
+    navItems.forEach(item => {
+        item.addEventListener('click', () => {
+            // Reset state
+            navItems.forEach(nav => nav.classList.remove('active'));
+            tabContents.forEach(tab => tab.classList.remove('active'));
+
+            // Set dynamic active state
+            item.classList.add('active');
+            const targetTab = item.getAttribute('data-tab');
+            document.getElementById(targetTab).classList.add('active');
+        });
+    });
+</script>
+
+</body>
+</html>
